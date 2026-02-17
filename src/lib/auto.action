@@ -1,5 +1,8 @@
 #! /bin/bash
 
+# Redirect logs to the journal, otherwise discarded by wpa_supplicant
+exec > >(systemd-cat -t wpa_action) 2>&1
+
 . /usr/lib/netctl/globals
 . "$SUBR_DIR/ip"
 
