@@ -4,14 +4,6 @@
 . "$SUBR_DIR/interface"
 
 
-## Indicate that the network stack for the profile is up
-network_ready() {
-    if ! is_yes "${WaitOnline:-no}" && ! is_yes "${NETWORK_READY:-no}"; then
-        do_debug systemd-notify --ready
-        NETWORK_READY=yes
-    fi
-}
-
 ## Describe the status of the service for the profile
 # $1: status string, should be "online" when the profile gets connected
 network_status() {
