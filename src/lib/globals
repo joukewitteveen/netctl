@@ -168,6 +168,14 @@ verify_profile() {
     /bin/bash -n "$PROFILE_DIR/$1" || exit 1
 }
 
+## Indicate that the network stack for the profile is up
+network_ready() {
+    if ! is_yes "${WaitOnline:-no}" && ! is_yes "${NETWORK_READY:-no}"; then
+        do_debug systemd-notify --ready
+        NETWORK_READY=yes
+    fi
+}
+
 ## Wrapper around systemctl converting profile names to unit names
 # $1: systemctl command
 # $2...: profile names
