@@ -1,0 +1,88 @@
+# Contributed by: Rosenpass contributors
+
+. "$SUBR_DIR/ip"
+
+# Make sure BindsToInterfaces is set
+BindsToInterfaces=("${BindsToInterfaces[@]}")
+
+rosenpass_state_dir() {
+    printf "%s/rosenpass-%s-%s" "$STATE_DIR" "$Interface" "$Profile"
+}
+
+rosenpass_stop() {
+    local pidfile pid
+    pidfile="$(rosenpass_state_dir)/pid"
+
+    if [[ -r $pidfile ]]; then
+        read -r pid < "$pidfile"
+        if [[ $pid =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then
+            kill "$pid"
+            timeout_wait 3 "! kill -0 $pid 2>/dev/null"
+        fi
+    fi
+}
+
+rosenpass_up() {
+    local state_dir pidfile pid rosenpass_bin config_file
+    state_dir="$(rosenpass_state_dir)"
+    pidfile="$state_dir/pid"
+    rosenpass_bin="${RosenpassBinary:-rosenpass}"
+    config_file="${RosenpassConfigFile:-/etc/rosenpass/$Interface.toml}"
+
+    if is_interface "$Interface"; then
+        report_error "Interface '$Interface' already exists"
+        return 1
+    fi
+    if ! command -v "$rosenpass_bin" &>/dev/null; then
+        report_error "Rosenpass executable '$rosenpass_bin' is unavailable"
+        return 1
+    fi
+    if [[ ! -r $config_file ]]; then
+        report_error "Rosenpass config '$config_file' does not exist or is not readable"
+        return 1
+    fi
+
+    # Treat $MACAddress as in other connections, but it has no effect here
+    interface_add wireguard "$Interface" "$MACAddress" || return
+
+    rm -rf "$state_dir"
+    mkdir -p "$state_dir"
+    "$rosenpass_bin" exchange-config "$config_file" > "$state_dir/stdout" 2> "$state_dir/stderr" &
+    pid=$!
+    printf "%s\n" "$pid" > "$pidfile"
+
+    if ! timeout_wait "${TimeoutUp:-5}" "kill -0 $pid 2>/dev/null"; then
+        report_error "Failed to start Rosenpass for profile '$Profile'"
+        rm -rf "$state_dir"
+        interface_delete "$Interface"
+        return 1
+    fi
+
+    if ! bring_interface_up "$Interface"; then
+        report_error "Failed to bring interface '$Interface' up"
+        rosenpass_stop
+        rm -rf "$state_dir"
+        interface_delete "$Interface"
+        return 1
+    fi
+
+    if ! ip_set; then
+        rosenpass_stop
+        rm -rf "$state_dir"
+        interface_delete "$Interface"
+        return 1
+    fi
+}
+
+rosenpass_down() {
+    local state_dir
+    state_dir="$(rosenpass_state_dir)"
+
+    ip_unset
+    rosenpass_stop
+    rm -rf "$state_dir"
+    interface_delete "$Interface"
+}
+
+
+# vim: ft=sh ts=4 et sw=4:

@@ -64,6 +64,8 @@ AVAILABLE CONNECTION TYPES
     For MACVLANs on ethernet-like connections.
 +wireguard+::
 	For WireGuard interfaces.
++rosenpass+::
+    For Rosenpass key exchange over WireGuard interfaces.
 
 
 GENERAL OPTIONS
@@ -578,6 +580,21 @@ the `wireguard' type:
 'WGConfigFile='::
     Path to a *WireGuard* configuration file. Defaults to
     '/etc/wireguard/$Interface.conf'.
+
+
+OPTIONS FOR `rosenpass' CONNECTIONS
+-----------------------------------
+The name of the WireGuard interface is specified in 'Interface='. Next
+to the *ip options*, the following are understood for connections of
+the `rosenpass' type:
+
+'RosenpassConfigFile='::
+    Path to a *Rosenpass* configuration file. Defaults to
+    '/etc/rosenpass/$Interface.toml'.
+
+'RosenpassBinary='::
+    Name or path of the *Rosenpass* executable. Defaults to
+    'rosenpass'.
 
 
 SPECIAL QUOTING RULES
